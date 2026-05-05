@@ -1,0 +1,124 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  password  String
+  role      String     @default("patient") // admin, doctor, patient
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  doctor    Doctor?
+  patients  Patient[]
+  records   MedicalRecord[]
+  
+  @@index([role])
+}
+
+model Doctor {
+  id          String     @id @default(uuid())
+  userId      String     @unique
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  specialty   String     // "Umum" or "Gigi"
+  licenseNo   String     @unique
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  schedules   Schedule[]
+  medicalRecords MedicalRecord[]
+  
+  @@index([specialty])
+}
+
+model Schedule {
+  id        String     @id @default(uuid())
+  doctorId  String
+  doctor    Doctor     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  dayOfWeek Int        // 0-6 (Sunday-Saturday)
+  startTime String     // HH:mm format
+  endTime   String     // HH:mm format
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  @@unique([doctorId, dayOfWeek])
+  @@index([doctorId])
+}
+
+model Patient {
+  id        String     @id @default(uuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nik       String     @unique
+  name      String
+  age       Int
+  address   String
+  phone     String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  queues    Queue[]
+  records   MedicalRecord[]
+  
+  @@index([nik])
+}
+
+model Queue {
+  id          String     @id @default(uuid())
+  patientId   String
+  patient     Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  ticketNo    String     @unique
+  poli        String     // "Umum" or "Gigi"
+  status      String     @default("pending") // pending, called, in-progress, completed, skipped
+  position    Int
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  @@index([status])
+  @@index([poli])
+}
+
+model MedicalRecord {
+  id          String     @id @default(uuid())
+  patientId   String
+  patient     Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId    String
+  doctor      Doctor     @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  poli        String     // "Umum" or "Gigi"
+  diagnosis   String
+  symptoms    String
+  treatment   String
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  prescription Prescription[]
+  
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([poli])
+}
+
+model Prescription {
+  id              String   @id @default(uuid())
+  recordId        String
+  record          MedicalRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  drugName        String
+  dosage          String
+  frequency       String   // e.g., "2x per day", "3 times daily"
+  instructions    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([recordId])
+}
