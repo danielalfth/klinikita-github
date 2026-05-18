@@ -22,7 +22,7 @@ Proyek aplikasi web full-stack untuk manajemen klinik dengan fitur antrian, reka
 ## Struktur Folder
 
 ```
-keperluan-push/
+Klinikita/
 ├── client/              # Frontend React + Vite
 ├── server/              # Backend Express + Prisma
 ├── docs/                # Dokumentasi sprint & testing
